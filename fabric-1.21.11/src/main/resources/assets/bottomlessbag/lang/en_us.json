@@ -1,0 +1,11 @@
+{
+  "bottomlessbag.title": "Bag",
+  "bottomlessbag.all": "All Items",
+  "bottomlessbag.other": "Other",
+  "bottomlessbag.favorites": "Favorites",
+  "bottomlessbag.recent": "Recent",
+  "bottomlessbag.empty": "Nothing here yet",
+  "bottomlessbag.crafting": "Crafting",
+  "bottomlessbag.held": "Held: %s",
+  "bottomlessbag.hint": "Click: equip   Right-click: favorite   1-9: to hotbar   Q: drop"
+}

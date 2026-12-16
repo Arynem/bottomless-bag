@@ -1,0 +1,21 @@
+plugins {
+    id 'java-library'
+    id 'net.neoforged.moddev' version '2.0.150'
+}
+
+version = mod_version
+group = 'com.bottomlessbag'
+base { archivesName = 'bottomlessbag-neoforge-26.4' }
+java.toolchain.languageVersion = JavaLanguageVersion.of(25)
+
+neoForge {
+    version = neo_version
+    runs {
+        client { client() }
+        server { server() }
+    }
+    mods {
+        bottomlessbag { sourceSet sourceSets.main }
+    }
+}
+

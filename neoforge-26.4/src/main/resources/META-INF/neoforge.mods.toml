@@ -1,0 +1,19 @@
+modLoader = "javafml"
+loaderVersion = "[4,)"
+license = "All Rights Reserved"
+
+[[mods]]
+modId = "bottomlessbag"
+version = "0.1.0"
+displayName = "Bottomless Bag"
+description = "A limitless, category-sorted inventory."
+
+[[dependencies.bottomlessbag]]
+modId = "neoforge"
+type = "required"
+versionRange = "[26.4.0.0-beta,)"
+
+[[dependencies.bottomlessbag]]
+modId = "minecraft"
+type = "required"
+versionRange = "[26.4,)"
