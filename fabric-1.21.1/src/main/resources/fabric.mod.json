@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "id": "bottomlessbag",
+  "version": "0.1.0",
+  "name": "Bottomless Bag",
+  "description": "A limitless, category-sorted inventory.",
+  "license": "All Rights Reserved",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "com.bottomlessbag.BottomlessBag"
+    ],
+    "client": [
+      "com.bottomlessbag.client.ClientEvents"
+    ]
+  },
+  "mixins": [
+    "bottomlessbag.mixins.json"
+  ],
+  "depends": {
+    "fabricloader": ">=0.16",
+    "minecraft": "1.21.1",
+    "fabric-api": "*",
+    "java": ">=21"
+  }
+}

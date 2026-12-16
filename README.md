@@ -16,3 +16,7 @@ A NeoForge 1.21.1 mod: an unlimited inventory, sorted by the creative inventory'
 - Search and sorting.
 
 Needs Java 21.
+
+## Fabric
+The Fabric 1.21.1 version is in `fabric-1.21.1/`. It needs Fabric API. The code at the top level is the NeoForge version.
+Download ready-made jars from the Releases page.
