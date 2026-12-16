@@ -2,6 +2,8 @@
 
 A NeoForge 1.21.1 mod: an unlimited inventory, sorted by the creative inventory's categories, in a dark overlay.
 
+![The bag: category tabs, your character, the item grid and item details](screenshots/inventory.png)
+
 ## How it plays (survival and adventure)
 - Your inventory key opens the bag.
 - The hotbar stays. Anything that would land in the other 27 slots goes into the bag.
