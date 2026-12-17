@@ -10,11 +10,13 @@ A NeoForge 1.21.1 mod: an unlimited inventory, sorted by the creative inventory'
 - Click an item to equip it (an empty hotbar slot is filled first), press 1-9 over it to pick the slot, press Q to drop a stack.
 - Right-click an item to favorite it. There are Favorites and Recent tabs.
 - Click a hotbar or armor slot to put that item away.
+- Hold the mouse button (or drag) to carry an item and drop it where you like.
+- Furnaces, crafting tables, chests and other screens show the bag beside them.
 - You keep the bag when you die. Hotbar and armor follow the normal rules.
 - Removing the mod hides the bag's contents until it is installed again.
 
 ## Not done yet
-- Crafting tables, furnaces and chests can't see into the bag. Move items to the hotbar first.
+- The recipe book doesn't see into the bag. Drag ingredients in yourself.
 - Search and sorting.
 
 Needs Java 21.

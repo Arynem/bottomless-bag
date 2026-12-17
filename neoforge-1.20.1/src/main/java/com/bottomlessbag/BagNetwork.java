@@ -45,7 +45,7 @@ public final class BagNetwork {
         }
     }
 
-    public enum Kind { TO_HOTBAR, WEAR, DROP, STORE_HOTBAR, TAKE_OFF, QUICK_HOTBAR, FAVORITE }
+    public enum Kind { TO_HOTBAR, WEAR, DROP, STORE_HOTBAR, TAKE_OFF, QUICK_HOTBAR, FAVORITE, PICKUP, STORE_CARRIED }
 
     /**
      * A request from the client. {@code item} only says which bag entry is meant; the server never
@@ -94,7 +94,8 @@ public final class BagNetwork {
 
     private static void handle(Action action, ServerPlayer player) {
         if (!player.isAlive() || player.isSpectator() || player.isCreative()) return;
-        if (player.containerMenu != player.inventoryMenu) return;
+        // Any container may be open, but only one the player can really still use.
+        if (!player.containerMenu.stillValid(player)) return;
         if (action.kind() < 0 || action.kind() >= Kind.values().length) return;
 
         BagData bag = BagCapability.get(player);
@@ -159,7 +160,17 @@ public final class BagNetwork {
                 bag.add(old);
                 player.setItemSlot(target, ItemStack.EMPTY);
             }
+            case PICKUP -> {
+                if (!player.containerMenu.getCarried().isEmpty()) return;
+                ItemStack taken = bag.takeStack(action.item());
+                if (!taken.isEmpty()) player.containerMenu.setCarried(taken);
+            }
+            case STORE_CARRIED -> {
+                bag.add(player.containerMenu.getCarried());
+                player.containerMenu.setCarried(ItemStack.EMPTY);
+            }
         }
+        player.containerMenu.broadcastChanges();
     }
 
     private static boolean isBound(ItemStack stack) {

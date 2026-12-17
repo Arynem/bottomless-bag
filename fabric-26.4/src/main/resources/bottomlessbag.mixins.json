@@ -6,7 +6,9 @@
     "ServerPlayerMixin"
   ],
   "client": [
-    "MinecraftMixin"
+    "MinecraftMixin",
+    "ContainerAccessor",
+    "ContainerScreenMixin"
   ],
   "injectors": {
     "defaultRequire": 1

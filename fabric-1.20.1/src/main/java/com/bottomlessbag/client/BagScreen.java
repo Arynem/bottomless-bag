@@ -11,6 +11,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.item.ItemStack;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 
@@ -36,10 +37,11 @@ public class BagScreen extends Screen {
     private static final EquipmentSlot[] WORN = {
             EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET, EquipmentSlot.OFFHAND};
 
-    private static int selectedTab;
+    static int selectedTab;
 
     private List<Categories.Category> categories;
     private int scrollRow;
+    private Hold hold;
     private ItemStack focused = ItemStack.EMPTY;
     private long focusedCount;
     /** Canvas-to-screen transform. */
@@ -74,7 +76,10 @@ public class BagScreen extends Screen {
     }
 
     private List<BagNetwork.Line> shown() {
-        var category = categories.get(selectedTab);
+        return filtered(categories.get(selectedTab));
+    }
+
+    static List<BagNetwork.Line> filtered(Categories.Category category) {
         var lines = ClientBag.lines().stream().filter(category.matches());
         if (category.newestFirst()) {
             lines = lines.sorted(Comparator.comparingLong(BagNetwork.Line::added).reversed()).limit(COLS * ROWS);
@@ -126,6 +131,7 @@ public class BagScreen extends Screen {
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         drawBackdrop(g);
         super.render(g, mouseX, mouseY, partialTick);
+        if (hold != null) hold.update(mouseX, mouseY);
         double mx = canvasX(mouseX), my = canvasY(mouseY);
 
         g.pose().pushPose();
@@ -142,6 +148,16 @@ public class BagScreen extends Screen {
         int feetX = screenX(LEFT_X + LEFT_W / 2), feetY = screenY(WORN_Y - 16);
         InventoryScreen.renderEntityInInventoryFollowsMouse(g, feetX, feetY, Math.round(56 * scale),
                 feetX - mouseX, feetY - 80 * scale - mouseY, minecraft.player);
+
+        ItemStack carried = carried();
+        if (!carried.isEmpty()) {
+            g.pose().pushPose();
+            g.pose().translate(mouseX, mouseY, 400);
+            g.pose().scale(scale * 1.5F, scale * 1.5F, 1);
+            g.renderItem(carried, -8, -8);
+            g.renderItemDecorations(font, carried, -8, -8);
+            g.pose().popPose();
+        }
     }
 
     private void drawCell(GuiGraphics g, int x, int y, int size, boolean highlight) {
@@ -202,7 +218,7 @@ public class BagScreen extends Screen {
         }
     }
 
-    private static String shortCount(long count) {
+    static String shortCount(long count) {
         if (count < 1_000) return Long.toString(count);
         if (count < 1_000_000) return count / 1_000 + "k";
         return count / 1_000_000 + "M";
@@ -267,24 +283,71 @@ public class BagScreen extends Screen {
                 return true;
             }
         }
-        BagNetwork.Line line = lineAt(mx, my);
-        if (line != null) {
-            if (button == 1) {
-                send(Kind.FAVORITE, 0, line.item());
-                return true;
-            }
-            var target = minecraft.player.getEquipmentSlotForItem(line.item());
-            if (target != EquipmentSlot.MAINHAND) send(Kind.WEAR, 0, line.item());
-            else send(Kind.QUICK_HOTBAR, 0, line.item());
+        int slot = slotAt(mx, my);
+        if (!carried().isEmpty()) {
+            if (slot >= 0) clickSlot(slot, button);
+            else if (overGrid(mx, my)) send(Kind.STORE_CARRIED, 0, ItemStack.EMPTY);
             return true;
         }
-        int slot = slotAt(mx, my);
+        BagNetwork.Line line = lineAt(mx, my);
+        if (line != null) {
+            ItemStack item = line.item();
+            if (button == 1) send(Kind.FAVORITE, 0, item);
+            else if (button == 0) {
+                var target = minecraft.player.getEquipmentSlotForItem(item);
+                Kind quick = target != EquipmentSlot.MAINHAND ? Kind.WEAR : Kind.QUICK_HOTBAR;
+                hold = new Hold(cellAt(mx, my), mouseX, mouseY,
+                        () -> send(quick, 0, item), () -> send(Kind.PICKUP, 0, item));
+            }
+            return true;
+        }
         if (slot >= 0) {
-            if (slot < 9) send(Kind.STORE_HOTBAR, slot, ItemStack.EMPTY);
-            else send(Kind.TAKE_OFF, WORN[slot - 9].ordinal(), ItemStack.EMPTY);
+            if (button == 0 && !stackIn(slot).isEmpty()) {
+                hold = new Hold("slot" + slot, mouseX, mouseY, () -> {
+                    if (slot < 9) send(Kind.STORE_HOTBAR, slot, ItemStack.EMPTY);
+                    else send(Kind.TAKE_OFF, WORN[slot - 9].ordinal(), ItemStack.EMPTY);
+                }, () -> clickSlot(slot, 0));
+            }
             return true;
         }
         return super.mouseClicked(mouseX, mouseY, button);
+    }
+
+    @Override
+    public boolean mouseReleased(double mouseX, double mouseY, int button) {
+        if (hold == null || button != 0) return super.mouseReleased(mouseX, mouseY, button);
+        Hold ended = hold;
+        hold = null;
+        if (!ended.release()) return true;
+        double mx = canvasX(mouseX), my = canvasY(mouseY);
+        int slot = slotAt(mx, my);
+        if (slot >= 0) {
+            if (!ended.startedOn("slot" + slot)) clickSlot(slot, 0);
+        } else if (overGrid(mx, my) && !ended.startedOn(cellAt(mx, my))) {
+            send(Kind.STORE_CARRIED, 0, ItemStack.EMPTY);
+        }
+        return true; // released anywhere else: keep it on the cursor
+    }
+
+    private ItemStack carried() {
+        return minecraft.player.inventoryMenu.getCarried();
+    }
+
+    private static boolean overGrid(double mx, double my) {
+        return inside(mx, my, GRID_X, GRID_Y, COLS * CELL, ROWS * CELL);
+    }
+
+    private static int cellAt(double mx, double my) {
+        if (!overGrid(mx, my)) return -1;
+        return (int) (my - GRID_Y) / CELL * COLS + (int) (mx - GRID_X) / CELL;
+    }
+
+    /** A normal Minecraft slot click, so armor and offhand rules apply as usual. */
+    private void clickSlot(int slot, int button) {
+        // Inventory menu numbering: armor 5-8, hotbar 36-44, offhand 45.
+        int index = slot < 9 ? 36 + slot : slot == 13 ? 45 : 5 + slot - 9;
+        minecraft.gameMode.handleInventoryMouseClick(
+                minecraft.player.inventoryMenu.containerId, index, button, ClickType.PICKUP, minecraft.player);
     }
 
     private void openCrafting() {
@@ -329,6 +392,13 @@ public class BagScreen extends Screen {
             }
         }
         return super.keyPressed(keyCode, scanCode, modifiers);
+    }
+
+    /** Anything still on the cursor goes back into the bag. */
+    @Override
+    public void removed() {
+        hold = null;
+        if (minecraft.player != null && !carried().isEmpty()) send(Kind.STORE_CARRIED, 0, ItemStack.EMPTY);
     }
 
     @Override
